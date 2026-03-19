@@ -1,0 +1,2410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prototype-X</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Poppins:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg1:#02040a; --bg2:#000;
+      --panel:#0a0a0a; --panel-2:#111; --line:#2c2c2c;
+      --accent:#07f; --accent-2:#0af;
+      --green:#34c759; --green-2:#28a745;
+      --neon:#00d0ff;
+      --barH: 88px;
+      --anim:.25s ease;
+      --input-bg:#fff; --input-fg:#000;
+    }
+    [data-theme="light"]{
+      --bg1:#f6f8ff; --bg2:#ffffff;
+      --panel:#ffffff; --panel-2:#f5f7ff; --line:#e3e6ef;
+      --input-bg:#0f1117; --input-fg:#ffffff;
+      color-scheme: light;
+    }
+
+    /* ===== Base ===== */
+    *{box-sizing:border-box;margin:0;padding:0}
+    html, body{
+  height:100%;
+  overscroll-behavior: none;
+  background:#000;
+}
+    body{
+      font-family:'Inter',sans-serif;
+      min-height:100%;
+      background:linear-gradient(160deg,var(--bg1),var(--bg2));
+      color:#fff;overflow:auto;
+      transition:background-color var(--anim), color var(--anim), background var(--anim);
+      padding-top:64px;
+  overscroll-behavior-y: none;
+  background-color:#000;
+    }
+
+    /* ===== Header ===== */
+    header{
+      position:fixed;top:0;left:0;right:0;z-index:1000;
+      display:flex;align-items:center;justify-content:center;gap:10px;
+      padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line);
+    }
+    header h1{font-family:'Poppins',sans-serif;font-weight:800;font-size:1.15rem;letter-spacing:.4px}
+    header img{width:28px;height:28px}
+    .header-left{position:absolute;left:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:10px}
+    .header-right{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:10px}
+    .menu-btn,.theme-toggle{
+      width:38px;height:38px;border:none;border-radius:10px;cursor:pointer;display:grid;place-items:center;
+    }
+    .menu-btn{
+      background:linear-gradient(135deg,#0a1b2f,#0d2444);
+      box-shadow:0 0 0 1px #13345b,inset 0 0 10px rgba(0,255,255,.08),0 8px 18px rgba(0,0,0,.35);
+      transition:transform .15s ease, box-shadow .2s
+    }
+    .menu-btn:hover{transform:translateY(-1px);box-shadow:0 0 0 1px #1a5aa8,0 8px 22px rgba(0,170,255,.25)}
+    .menu-btn .bars{width:18px;height:14px;position:relative}
+    .menu-btn .bars::before,.menu-btn .bars::after,.menu-btn .bar{content:"";position:absolute;left:0;right:0;height:2px;background:#7fd1ff;border-radius:2px}
+    .menu-btn .bar{top:6px}.menu-btn .bars::before{top:0}.menu-btn .bars::after{bottom:0}
+
+    .theme-toggle{
+      background:linear-gradient(135deg,#0d0d10,#151522);
+      box-shadow:0 0 0 1px #20263a,inset 0 0 10px rgba(255,255,255,.06);
+      color:#ffd76b; font-size:18px;
+      transition:transform .15s ease, box-shadow .2s
+    }
+    .theme-toggle:hover{transform:translateY(-1px)}
+    .theme-toggle.spin{animation:spin .5s linear}
+    @keyframes spin{to{transform:rotate(360deg)}}
+
+    /* ===== Sidebar ===== */
+    .sidebar{
+      position:fixed;top:0;left:-360px;width:340px;height:100%;
+      background:var(--panel);border-right:1px solid var(--line);
+      transition:left .32s cubic-bezier(.22,1,.36,1);z-index:1200;display:flex;flex-direction:column
+    }
+    .sidebar.active{left:0}
+    .sb-top{display:flex;align-items:center;justify-content:space-between;padding:14px;border-bottom:1px solid var(--line)}
+    .sb-title{font-family:'Poppins',sans-serif;font-weight:700}
+    .close-btn{width:36px;height:36px;border:none;border-radius:10px;color:inherit;cursor:pointer;background:#121212}
+    .sb-body{padding:14px 14px 90px;overflow:auto}
+    .tiles{display:grid;grid-template-columns:1fr;gap:12px}
+    .tile{
+      position:relative;overflow:hidden;border-radius:14px;padding:16px;
+      background:linear-gradient(135deg,#0b0b0b,#111);border:1px solid #1f3a5a;
+      transition:transform .2s, box-shadow .2s, border-color .2s;
+    }
+    [data-theme="light"] .tile{background:linear-gradient(135deg,#f9fbff,#eef3ff);border-color:#c9d4f2;color:#0b1220}
+    .tile::after{
+      content:"";position:absolute;inset:-80% -80% auto auto;width:200%;height:200%;
+      background:radial-gradient(60px 60px at var(--mx,50%) var(--my,50%),rgba(0,208,255,.22),transparent 60%);
+      pointer-events:none;opacity:.8
+    }
+    .tile:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,200,255,.18);border-color:#2c7fe8}
+    .tile.active{
+  border-color:#00d0ff;
+  box-shadow:0 0 18px rgba(0,208,255,.35);
+  transform:translateY(-2px);
+}
+
+.tile:active{
+  transform:scale(0.97);
+}
+    .tile h4{font-family:'Poppins',sans-serif;font-size:1rem;margin-bottom:6px}
+    .tile p{font-size:.86rem;opacity:.85}
+    .credits{margin-top:16px;padding-top:12px;border-top:1px dashed var(--line);font-size:.85rem;opacity:.78;text-align:center;line-height:1.45}
+
+.credits-clean{
+  margin-top:28px;
+  padding-top:14px;
+  border-top:1px solid rgba(255,255,255,.08);
+  text-align:center;
+}
+
+.credits-title{
+  font-family:'Poppins',sans-serif;
+  font-weight:800;
+  font-size:0.95rem;
+  letter-spacing:0.6px;
+  color:#ffffff;
+}
+
+.credits-names{
+  margin-top:6px;
+  font-size:0.78rem;
+  opacity:0.55;
+  letter-spacing:0.3px;
+  line-height:1.6;
+}
+
+.credits-title{
+  font-family:'Poppins',sans-serif;
+  font-weight:700;
+  font-size:.95rem;
+  letter-spacing:.4px;
+  color:#ffffff;
+}
+
+.credits-names{
+  margin-top:6px;
+  font-size:.78rem;
+  opacity:.6;
+  letter-spacing:.2px;
+  line-height:1.4;
+}
+    .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1100;display:none}
+    .backdrop.show{display:block}
+
+    /* ===== Hero (banner under header) ===== */
+    .hero-banner{
+      position: fixed;
+      top: 64px;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      display: grid;
+      place-items: center;
+      padding: 10px 12px 6px;
+      background: linear-gradient(180deg, rgba(0,0,0,.9), rgba(0,0,0,.6), transparent);
+      pointer-events: none;
+    }
+    .hero-banner .hero-wrap{
+      pointer-events: auto;
+      display: inline-grid;
+      place-items: center;
+      gap: 8px;
+    }
+    .hero-banner h2{
+      font-family:'Poppins',sans-serif;
+      font-size:1.7rem;
+      font-weight:800;
+      letter-spacing:.5px;
+    }
+    .hero-banner p{font-size:.95rem;opacity:.95}
+    [data-theme="light"] body{color:#0b1220}
+
+    /* ===== Chat ===== */
+    .chat-day{
+      align-self:center;
+      font-size:0.75rem;
+      opacity:0.6;
+      margin:14px 0;
+      padding:4px 12px;
+      border-radius:20px;
+      background:rgba(255,255,255,0.08);
+      letter-spacing:.3px;
+    }
+    .main{display:flex;flex-direction:column}
+    .chat-container{
+      position: fixed;
+      top: 220px;
+      bottom: calc(var(--barH) + 12px);
+      left: 0;
+      right: 0;
+      padding: 12px 16px;
+      display:flex;
+      flex-direction:column;
+      gap:14px;
+  overscroll-behavior: contain;
+      overflow-y: auto;
+      scrollbar-width:thin;
+      scrollbar-color:#4c8dff1a transparent;
+    }
+    .chat-container::-webkit-scrollbar{ width:10px; }
+    .chat-container::-webkit-scrollbar-thumb{
+      background:linear-gradient(180deg,#4c8dff,#2a5fd1);
+      border-radius:8px;
+      border:2px solid transparent;
+      background-clip:padding-box;
+    }
+    .chat-bubble{
+      width: fit-content;
+      max-width: 78%;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      padding:12px 16px;
+      border-radius:20px;
+      line-height:1.45;
+      animation:fadeIn .25s ease;
+      box-shadow:0 0 10px rgba(0,0,0,.3);
+      font-size:1rem;
+      position:relative;
+      transition:transform .2s ease, box-shadow .2s ease, filter .2s ease, background-color var(--anim), color var(--anim);
+    }
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .chat-bubble .text strong{font-weight:800}
+    .chat-bubble.near{transform:translateY(-2px);box-shadow:0 0 20px rgba(0,170,255,.45),0 0 1px #0af;filter:brightness(1.07)}
+ .user-bubble{
+  align-self:flex-end;
+  position:relative;
+
+  background:
+    linear-gradient(145deg, #0a7cff, #0057ff);
+  
+  color:#fff;
+  font-weight:600;
+
+  padding:12px 16px;
+  border-radius:20px 20px 6px 20px;
+
+  box-shadow:
+    0 6px 18px rgba(0,122,255,.35),
+    inset 0 0 0 1px rgba(255,255,255,.18);
+
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.user-bubble:hover{
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+  .user-bubble::after{
+  content:"";
+  position:absolute;
+  right:-4px;
+  bottom:14px;
+  width:12px;
+  height:12px;
+  background:linear-gradient(145deg,#0a7cff,#0057ff);
+  transform:rotate(45deg);
+  border-radius:3px;
+}
+    .bot-bubble{
+      background:linear-gradient(145deg,var(--green),var(--green-2));
+      align-self:flex-start;
+      color:#fff;
+      display:inline-flex;
+      align-items:flex-start;
+      max-width: min(720px, 86%);
+      padding:14px 18px 18px 18px;
+      border-radius:18px 18px 18px 6px;
+      position:relative;
+    }
+    .bot-bubble::before{
+      content:"";
+      position:absolute;
+      left:-5px;
+      bottom:12px;
+      width:10px;
+      height:10px;
+      background:inherit;
+      transform:rotate(45deg);
+      border-radius:2px;
+    }
+    .bot-emoji{
+      position:absolute;
+      left:-10px;
+      bottom:10px;
+      font-size:0.9rem;
+      line-height:1;
+      opacity:0.85;
+      pointer-events:none;
+    }
+
+    /* ===== Bot Message Actions ===== */
+    .bot-actions {
+      position: absolute;
+      right: 10px;
+      bottom: -14px;
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .bot-bubble:hover .bot-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .bot-action-btn {
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      font-size: 0.8rem;
+      padding: 4px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .bot-action-btn:hover { background: rgba(0, 0, 0, 0.75); }
+
+    /* ===== Input Bar ===== */
+    .input-bar{
+      position:fixed;bottom:0;left:0;right:0;z-index:500;background:var(--panel);
+      border-top:1px solid var(--line);padding:12px;display:flex;align-items:center;gap:10px;
+    }
+    .input-wrap{position:relative;flex:1}
+    .input{
+      width:100%;background:var(--input-bg); color:var(--input-fg); font-weight:600;
+      padding:14px 170px 14px 18px;border-radius:40px;outline:none;border:1px solid #1a1a1a;font-size:1rem;resize:none;
+    }
+    .icon-btn{border:none;border-radius:50%;width:44px;height:44px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#fff;font-size:1.2rem;cursor:pointer;display:grid;place-items:center;transition:.25s}
+    .icon-btn:hover{transform:scale(1.05)}
+    .icon-inside{position:absolute;top:50%;transform:translateY(-50%)}
+    #sendBtn.icon-inside{right:12px}
+    #micBtn.icon-inside{right:64px}
+    #attachBtn.icon-inside{right:116px}
+
+    /* + slide-card menu */
+    .plus-menu{
+      position:absolute; right:116px; bottom:58px; width:200px;
+      background:var(--panel-2); border:1px solid var(--line);
+      border-radius:14px; box-shadow:0 12px 28px rgba(0,0,0,.35);
+      padding:8px; display:flex;flex-direction:column;gap:6px;
+      transform:translateY(8px) scale(.98); opacity:0; pointer-events:none;
+      transition:transform .18s ease, opacity .18s ease;
+      z-index:520;
+    }
+    .plus-menu.show{transform:translateY(0) scale(1);opacity:1;pointer-events:auto}
+    .plus-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:transparent;border:0;color:inherit;text-align:left;cursor:pointer}
+    .plus-item:hover{background:#151515}
+    [data-theme="light"] .plus-item:hover{background:#e9eefc}
+    .plus-item .ico{font-size:1.1rem;opacity:.95}
+
+    /* mic glow */
+    #micBtn.active{ box-shadow:0 0 0 2px rgba(50,205,50,.6), 0 0 12px rgba(50,205,50,.45) inset; }
+
+    /* ========== BOT HEAD STATES & ANIMATIONS kept as original ========== */
+    .bot{ position:relative; text-align:left; width:22em; height:22em; min-width:10em; min-height:10em; margin:0 auto; }
+    .bot-hero{ width:112px; height:112px; }
+    .bot .head{ position:relative; display:inline-block; width:78%; height:68%; margin:16% 0 0 11%; }
+    .bot .face{ position:absolute; inset:0; border:.35em solid #FFF; border-radius:1.1em; background:transparent; }
+    .bot .ear{ position:absolute; top:31%; width:5.5%; height:23%; border:.14em solid #FFF; background:lightgray; border-radius:.1em; }
+    .bot .ear-left{ left:-5.5%; } .bot .ear-right{ right:-5.5%; }
+    .bot .ear-inner{ position:absolute; top:22%; width:100%; height:56%; background:lightgray; border-radius:.1em; }
+    .bot .ear-inner-left{ left:-145%; } .bot .ear-inner-right{ right:-145%; }
+    .bot .eyes{ position:absolute; width:68%; height:18%; margin-left:16%; margin-top:20%; transition: margin-left .25s ease; }
+    .bot .eye{ position:absolute; width:34%; height:100%; background:lightseagreen; border-radius:.45em; }
+    .bot .eye-right{ right:0; }
+    .bot .mouth{ position:absolute; width:28%; height:3.6%; border-left:.18em solid #FFF; border-right:.18em solid #FFF; border-bottom:.18em solid #FFF; left:36%; bottom:20%; border-radius:.5em; }
+    [data-theme="light"] .bot .face,[data-theme="light"] .bot .ear{ border-color:#0b1220 }
+    [data-theme="light"] .bot .mouth{ border-color:#0b1220 }
+    [data-theme="light"] .bot .ear,[data-theme="light"] .bot .ear-inner{ background:#cfd6e6 }
+
+    .bot.mood-neutral .eye{ background: lightseagreen; transition: background 0.35s ease; }
+    .bot.mood-hardcore .eye{
+background:#ff3b3b;
+box-shadow:
+0 0 10px rgba(255,59,59,.6),
+0 0 20px rgba(255,59,59,.6),
+0 0 30px rgba(255,0,0,.8);
+}
+    .bot.mood-caution .eye{ background: #ffd400; box-shadow: 0 0 10px rgba(255,212,0,.55); transition: background 0.35s ease, box-shadow 0.35s ease; }
+    @keyframes blink-eyes{ 0%{height:12%;margin-top:10%} 12%,100%{height:100%;margin-top:0} }
+
+    .bot.speaking .mouth{ border-top:.18em solid #FFF; background:#FFF; animation:speak-mouth .9s infinite ease-in-out alternate; }
+    @keyframes speak-mouth{ 0%{width:10%;height:4%;left:45%} 25%{width:26%;height:8%;left:37%} 50%{width:7%;height:4%;left:47%} 75%{width:34%;height:7%;left:33%} 100%{width:28%;height:4%;left:36%} }
+
+   
+    .bot.thinking .mouth{ animation:pinch-mouth 5.6s infinite ease alternate; animation-delay:3.2s; }
+    @keyframes glance-eyes{ 0%,82%,100%{margin-left:16%} 10%,42%{margin-left:8%} 60%,72%{margin-left:23%} }
+    @keyframes pinch-mouth{ 0%,48%,52%,100%{width:28%;left:36%} 50%{width:11%;left:44%} }
+
+    .bot.listening .eye{ background:lightgreen; border-radius:.9em; animation:none; transition:border-radius .25s }
+    .bot.listening .ear, .bot.listening .ear-inner{ background:lightgreen }
+    .bot.listening .face, .bot.listening .ear{ border-color:lightgreen; transition:border-color .25s }
+    @keyframes ear-pulse{ from{transform:scale(1)} to{transform:scale(1.05)} }
+
+    .bot.computing .eye{ height:100%; width:24%; border-radius:100%; background:transparent; border:.26em dashed #99FFFF; }
+    .bot.computing .eye.eye-left{ animation:border-dance .95s infinite linear reverse }
+    .bot.computing .eye.eye-right{ animation:border-dance .95s infinite linear }
+    @keyframes border-dance{ 100%{ transform:rotate(360deg) } }
+
+    .loader-row{display:flex;align-items:center;gap:10px}
+    .spin-x{ width:22px;height:22px;border-radius:50%;display:grid;place-items:center; border:2px solid rgba(255,255,255,.15); position:relative; animation:spin 1s linear infinite; }
+    .spin-x::after{ content:"✕";font-weight:800;font-size:14px;line-height:1; color:#7fd1ff; filter:drop-shadow(0 0 6px rgba(127,209,255,.45)); }
+    .dialler{ position:relative;width:26px;height:26px; }
+    .dialler::before,.dialler::after{ content:"";position:absolute;inset:0;border:2px solid rgba(127,209,255,.6);border-radius:50%; animation:pulse 1200ms ease-out infinite; }
+    .dialler::after{animation-delay:.4s}
+    @keyframes pulse{0%{transform:scale(.55);opacity:.95}70%{transform:scale(1.25);opacity:.2}100%{transform:scale(1.4);opacity:0}}
+
+    /* Responsive */
+    @media (max-width:680px){
+      .chat-bubble{max-width:96%;font-size:.96rem}
+      .input{padding-right:150px}
+      #sendBtn.icon-inside{right:10px}
+      #micBtn.icon-inside{right:58px}
+      #attachBtn.icon-inside{right:106px}
+      .plus-menu{right:100px}
+    }
+    @media (min-width:1100px){
+      .chat-container{padding-left:22px;padding-right:22px}
+    }
+
+    /* Message time styling */
+    .msg-time{
+      font-size: 0.7rem;
+      opacity: 0.6;
+      margin: 4px 14px 12px;
+    }
+    .user-time{
+      text-align: right;
+      align-self: flex-end;
+    }
+.bubble-time{
+  position:absolute;
+  right:12px;
+  bottom:6px;
+  font-size:0.7rem;
+  opacity:0.6;
+  pointer-events:none;
+}
+
+    /* Voice options */
+    .voice-options{
+      margin:10px 2px 0 2px;
+      display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+    }
+    .voice-opt{
+      padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+      background:var(--panel-2); color:inherit; cursor:pointer; font-weight:600;
+    }
+    .voice-opt:hover{ filter:brightness(1.06); }
+    .voice-opt.active{ outline:2px solid var(--accent); box-shadow:0 0 12px rgba(0,136,255,.25) inset; }
+
+    .bot-bubble.system{
+      background: linear-gradient(145deg,#2a2a2a,#1f1f1f);
+      border: 1px solid rgba(255,255,255,0.12);
+      color: #d1d1d1;
+      font-size: 0.9rem;
+      padding: 12px 16px;
+      box-shadow: none;
+    }
+    .bot-bubble.system .bot-emoji{ opacity: 0.6; }
+    .bot-bubble.system .text strong{ font-weight: 600; }
+
+    /* minor tweaks */
+
+/* ===== Flowbite-style bot layout ===== */
+.bot-row{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+}
+
+.bot-avatar{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  margin-top:6px;
+  flex-shrink:0;
+}
+
+.bot-bubble.flowbite{
+  background:linear-gradient(180deg,#1b2230,#141a25);
+  color:#e5e7eb;
+  border-radius:16px;
+max-width:calc(100% - 48px);
+}
+    
+
+/* ===== Prototype-X Flowbite Header ===== */
+.bot-header{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-bottom:6px;
+flex-wrap:nowrap;
+}
+
+.bot-name{
+  font-size:0.78rem;
+  font-weight:600;
+  color:#e5e7eb;
+white-space:nowrap; 
+}
+
+.bot-time{
+  font-size:0.72rem;
+  opacity:0.6;
+}
+
+/* X branding avatar */
+
+.user-bubble.grouped::after{ display: none; }
+    .bot-bubble.grouped::before{ display: none; }
+/* ===== Prototype-X Custom Neon X Avatar ===== */
+.px-avatar{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  position:relative;
+  flex-shrink:0;
+  display:grid;
+  place-items:center;
+  background:radial-gradient(circle at 30% 30%, #00f0ff, #004b7a 60%, #000);
+  box-shadow:
+    0 0 0 1px rgba(0,255,255,.25),
+    0 0 12px rgba(0,208,255,.35);
+}
+
+/* outer tech ring */
+.px-avatar::before{
+  content:"";
+  position:absolute;
+  inset:-2px;
+  border-radius:50%;
+  border:2px dashed rgba(127,209,255,.8);
+  opacity:.85;
+}
+
+/* glowing X shape */
+.px-x{
+  position:relative;
+  width:14px;
+  height:14px;
+}
+.px-x::before,
+.px-x::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,#bfffff,#00e5ff);
+  border-radius:2px;
+  box-shadow:0 0 6px rgba(127,209,255,.9);
+}
+.px-x::before{ transform:rotate(45deg); }
+.px-x::after{ transform:rotate(-45deg); }
+
+/* thinking = rotate ring */
+.px-avatar.thinking::before{
+  animation:spin 1.1s linear infinite;
+}
+
+/* idle = soft breathing glow */
+.px-avatar.idle{
+  animation:pulseGlow 2.6s ease-in-out infinite;
+}
+@keyframes pulseGlow{
+  0%,100%{
+    box-shadow:0 0 0 1px rgba(0,255,255,.25),
+               0 0 8px rgba(0,208,255,.25);
+  }
+  50%{
+    box-shadow:0 0 0 1px rgba(0,255,255,.45),
+               0 0 16px rgba(0,208,255,.45);
+  }
+}
+
+/* ================= MEMORY SIDEBAR ================= */
+
+.memory-sidebar{
+  position:fixed;
+  top:0;
+  right:-420px;
+  width:min(420px,90vw);
+  height:100%;
+  background:var(--panel);
+  border-left:1px solid var(--line);
+  z-index:1300;
+  transition:right .32s ease;
+  display:flex;
+  flex-direction:column;
+}
+
+.memory-sidebar.active{
+  right:0;
+}
+
+.mem-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:16px;
+  border-bottom:1px solid var(--line);
+  font-family:'Poppins',sans-serif;
+}
+
+.mem-header button{
+  border:none;
+  background:#222;
+  color:#fff;
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.mem-body{
+  padding:16px;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+
+#memList{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.mem-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  background:var(--panel-2);
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid var(--line);
+}
+
+.mem-text{
+  flex:1;
+  font-size:.9rem;
+}
+
+.mem-actions{
+  display:flex;
+  gap:6px;
+}
+
+.mem-actions button{
+  border:none;
+  padding:4px 8px;
+  border-radius:6px;
+  cursor:pointer;
+  background:#1a1a1a;
+  color:#fff;
+}
+
+.mem-add{
+  display:flex;
+  gap:8px;
+}
+
+.mem-add input{
+  flex:1;
+  padding:8px;
+  border-radius:8px;
+  border:1px solid var(--line);
+  background:var(--panel-2);
+  color:#fff;
+}
+
+.mem-add button{
+  padding:8px 14px;
+  border:none;
+  border-radius:8px;
+  background:#0af;
+  color:#fff;
+  cursor:pointer;
+}
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-left">
+      <button class="menu-btn" id="menuToggle" aria-label="Open menu">
+        <span class="bars"><span class="bar"></span></span>
+      </button>
+      <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png" alt="Robot">
+    </div>
+    <h1>Prototype-X</h1>
+    <div class="header-right">
+      <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle theme">☾</button>
+    </div>
+  </header>
+
+  <aside class="sidebar" id="sidebar" aria-hidden="true">
+    <div class="sb-top">
+      <div class="sb-title">Menu</div>
+      <button class="close-btn" id="closeSidebar" aria-label="Close">×</button>
+    </div>
+    <div class="sb-body">
+      <div class="tiles" id="tiles">
+       
+       <div class="tile" id="newChatTile">
+  <h4>New Chat</h4>
+  <p>Start a fresh conversation.</p>
+</div>
+
+<div class="tile" id="historyTile">
+  <h4>History</h4>
+  <p>Review recent chats.</p>
+</div>
+       
+        <div class="tile" id="voiceTile"><h4>Voice</h4><p>voice mode <b id="voiceCurrent">Alloy</b></p></div>
+        
+        <div class="tile" id="langTile"><h4>Language</h4><p>Current: <b id="langCurrent">Hinglish</b></p></div>
+        <div class="tile" id="lenTile">
+  <h4>Answer Length</h4>
+  <p>Current: <b id="lenCurrent">Default</b></p>
+</div>
+        <div class="tile" id="memoryTile">
+  <h4>Memory</h4>
+  <p>Save notes the bot should remember.</p>
+</div>
+        
+<div class="tile" id="modeTile" style="position:relative;">
+  <h4>Mode</h4>
+  <p>Current: <b id="modeCurrent">Neutral</b></p>
+
+  <!-- mood submenu (now a child of modeTile) -->
+  <div id="moodPanel" class="voice-options mood-subpanel " hidden >
+    <button class="voice-opt mood-opt active" data-mood="neutral">🟢 Neutral</button>
+    <button class="voice-opt mood-opt" data-mood="hardcore">🔴 Hardcore</button>
+    <button class="voice-opt mood-opt" data-mood="caution">🟡 Caution</button>
+  </div>
+</div>
+<div id="historyContainer" style="
+  display:none;
+  flex-direction:column;
+  gap:12px;
+  margin-top:10px;
+"></div>
+
+
+      <!-- Hidden setting boxes -->
+    
+
+      <div id="langPanel" class="voice-options" hidden>
+        <button class="voice-opt lang-opt" data-lang="hinglish">Hinglish</button>
+        <button class="voice-opt lang-opt" data-lang="en-in">Indian English</button>
+      </div>
+
+      <div id="lenPanel" class="voice-options" hidden style="grid-template-columns:1fr;">
+        <input id="lenSlider" type="range" min="1" max="50" value="1"/>
+      </div>
+
+      <div id="voiceOptions" class="voice-options" hidden>
+        <button class="voice-opt" data-voice="alloy">Alloy</button>
+        <button class="voice-opt" data-voice="nova">Nova</button>
+        <button class="voice-opt" data-voice="onyx">Onyx</button>
+  </div>
+ <!-- 👇👇 STEP-2: YAHAN PASTE KARO 👇👇 -->
+      <div class="credits-clean">
+        <div class="credits-title">Prototype-X</div>
+        <div class="credits-names">
+          Made with ❤️ by<br>
+          Shailly · Shivam · Dhananjay · Akhil
+        </div>
+      </div>
+  </div>  
+
+  </aside>
+
+  <div class="backdrop" id="backdrop" aria-hidden="true"></div>
+<!-- ================= MEMORY SIDEBAR ================= -->
+<div class="memory-sidebar" id="memoryPanel">
+
+  <div class="mem-header">
+    <h3>🧠 Memory Manager</h3>
+    <button id="memClose">×</button>
+  </div>
+
+  <div class="mem-body">
+
+    <div id="memList"></div>
+
+    <div class="mem-add">
+      <input id="memInput" placeholder="Add new memory..." />
+      <button id="memAddBtn">Add</button>
+    </div>
+
+  </div>
+
+</div>
+  <!-- Hero -->
+  <div class="hero-banner" id="heroBanner">
+    <div class="hero-wrap">
+      <div class="bot bot-hero" id="BotHeadHero">
+        <div class="head">
+          <div class="ear ear-left"><div class="ear-inner ear-inner-left"></div></div>
+          <div class="face">
+            <div class="eyes">
+              <div class="eye eye-left"></div>
+              <div class="eye eye-right"></div>
+            </div>
+            <div class="mouth"></div>
+          </div>
+          <div class="ear ear-right"><div class="ear-inner ear-inner-right"></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <main class="main">
+    <section class="chat-container" id="chatContainer">
+      <div class="chat-bubble bot-bubble">
+        <span class="bot-emoji" aria-hidden="true">🤖</span>
+        <span class="text"><strong id="greetText">Hello! I’m Prototype-X — ask me anything.</strong></span>
+      </div>
+      <div class="chat-bubble user-bubble"><span class="text">Hey there!</span></div>
+    </section>
+
+    <div class="input-bar" id="inputBar">
+      <div class="input-wrap">
+        <textarea id="userInput" class="input" placeholder="Ask me anything..."></textarea>
+        <button class="icon-btn icon-inside" id="attachBtn" title="Add">＋</button>
+        <button class="icon-btn icon-inside" id="micBtn" title="Speak">🎤</button>
+        <button class="icon-btn icon-inside" id="sendBtn" title="Send">➤</button>
+
+        <div class="plus-menu" id="plusMenu" role="menu" aria-hidden="true">
+          <button class="plus-item" id="summarizeBtn"><span class="ico">🧩</span> Summarize</button>
+          <button class="plus-item" id="uploadBtn"><span class="ico">📤</span> Upload files</button>
+          <button class="plus-item" id="memoryQuick"><span class="ico">🧠</span> Memory: <b id="memoryQuickText">OFF</b></button>
+          <input id="hiddenFile" type="file" style="display:none" />
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <template id="BotHeadMiniTpl">
+    <div class="bot neutral bot-mini">
+      <div class="head">
+        <div class="ear ear-left"><div class="ear-inner ear-inner-left"></div></div>
+        <div class="face">
+          <div class="eyes">
+            <div class="eye eye-left"></div>
+            <div class="eye eye-right"></div>
+          </div>
+          <div class="mouth"></div>
+        </div>
+        <div class="ear ear-right"><div class="ear-inner ear-inner-right"></div></div>
+      </div>
+    </div>
+  </template>
+
+  <audio id="ttsPlayer" style="display:none"></audio>
+
+  <!-- ===== Warm audio (keeps audio context primed) ===== -->
+  <script>
+    (function warmAudioSetup(){
+      let audioWarmed = false;
+      function warmAudio() {
+        if (audioWarmed) return;
+        const el = document.getElementById('ttsPlayer');
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          try {
+            const ctx = new Ctx();
+            const buf = ctx.createBuffer(1, 1, 22050);
+            const src = ctx.createBufferSource();
+            src.buffer = buf; src.connect(ctx.destination);
+            ctx.resume(); src.start(0);
+          } catch(_) {}
+        }
+        try {
+          el.muted = true;
+          el.play().then(()=>{ el.pause(); el.currentTime = 0; el.muted = false; }).catch(()=>{});
+        } catch(_) {}
+        audioWarmed = true;
+      }
+      ['click','keydown','touchstart'].forEach(ev =>
+        document.addEventListener(ev, warmAudio, { once:true, passive:true })
+      );
+    })();
+  </script>
+
+  <!-- ===== Main app logic (consolidated & fixed) ===== -->
+  <script>
+
+
+    document.addEventListener('DOMContentLoaded', function () {
+      /* ============ Configuration ============ */
+      const API_BASE = "http://localhost:7007"; // backend base
+      const TTS_BACKEND_URL = API_BASE + "/tts";
+
+      /* ============ State ============ */
+      const STATE = { typing:false, mic:false, thinking:false, speaking:false };
+
+      // ================= CHAT STORAGE =================
+
+function loadChats(){
+  return JSON.parse(localStorage.getItem("px-chats") || "[]");
+}
+
+function saveChats(chats){
+  localStorage.setItem("px-chats", JSON.stringify(chats));
+}
+
+function getCurrentChat(){
+  const id = localStorage.getItem("px-current-chat");
+  return loadChats().find(c => c.id === id);
+}
+
+function createNewChat(){
+
+  const id = "chat_" + Date.now();
+
+  const newChat = {
+    id,
+    title: "New Chat",
+    messages: [],
+    created_at: Date.now()
+  };
+
+  const chats = loadChats();
+  chats.unshift(newChat);
+
+  saveChats(chats);
+  localStorage.setItem("px-current-chat", id);
+
+  return newChat;
+}
+function renderChatList(){
+
+  const chats = loadChats();
+  const container = document.getElementById("historyContainer");
+
+  container.innerHTML = ""; // 🔥 IMPORTANT (warna duplicate banenge)
+
+  chats.forEach(chat => {
+
+    const div = document.createElement("div");
+    div.className = "tile";
+
+    div.innerHTML = `
+      <h4>${chat.title}</h4>
+      <p>${new Date(chat.created_at).toLocaleDateString()}</p>
+
+      <div style="position:absolute; top:8px; right:8px; display:flex; gap:6px;">
+        <button class="editBtn">✏️</button>
+        <button class="deleteBtn">❌</button>
+      </div>
+    `;
+
+    // 👉 LOAD CHAT
+    div.onclick = (e) => {
+      if(e.target.tagName === "BUTTON") return;
+      loadChat(chat.id);
+    };
+
+    // 👉 DELETE
+    div.querySelector(".deleteBtn").onclick = (e) => {
+  e.stopPropagation();
+
+  let chats = loadChats();
+  chats = chats.filter(c => c.id !== chat.id);
+
+  saveChats(chats);
+
+  // ✅ handle active chat safely
+  if(localStorage.getItem("px-current-chat") === chat.id){
+
+    if(chats.length){
+      localStorage.setItem("px-current-chat", chats[0].id);
+      loadChat(chats[0].id);
+    }else{
+      const newChat = createNewChat();
+      chat.innerHTML = "";
+    }
+  }
+
+  renderChatList();
+};
+    // 👉 EDIT
+    div.querySelector(".editBtn").onclick = (e) => {
+      e.stopPropagation();
+
+      const newTitle = prompt("Edit chat title:", chat.title);
+      if(!newTitle) return;
+
+      const chats = loadChats();
+      const index = chats.findIndex(c => c.id === chat.id);
+
+      chats[index].title = newTitle;
+
+      saveChats(chats);
+
+      renderChatList();
+    };
+
+    container.appendChild(div);
+  });
+}
+function loadChat(id){
+
+  const chats = loadChats();
+  const chatData = chats.find(c => c.id === id);
+
+  if(!chatData) return;
+
+  localStorage.setItem("px-current-chat", id);
+
+  chat.innerHTML = ""; // ✅ clear UI
+
+  chatData.messages.forEach(msg => {
+
+    if(msg.role === "user"){
+      addUserBubble(msg.text);
+    }else{
+      addBotBubble(msg.text, false); // ❗ no auto speak
+    }
+
+  });
+
+  scrollToBottom(); // ✅ IMPORTANT
+}
+
+function addMessage(role, text){
+
+  const chats = loadChats();
+  const id = localStorage.getItem("px-current-chat");
+
+  const chat = chats.find(c => c.id === id);
+  if(!chat) return;
+
+  chat.messages.push({ role, text });
+
+  saveChats(chats);
+  renderChatList();
+}
+
+// ================= TITLE SYSTEM =================
+
+const IGNORE_PATTERNS = [
+  /^hi$/i,
+  /^hello$/i,
+  /^hey$/i,
+  /^yo$/i,
+  /^my name is/i,
+  /^i am/i
+];
+
+function isValidTopic(text){
+
+  text = text.trim().toLowerCase();
+
+  if(text.length < 6) return false;
+
+  return !IGNORE_PATTERNS.some(p => p.test(text));
+}
+
+function generateSmartTitle(text){
+
+  text = text.toLowerCase();
+
+  text = text
+    .replace(/tell me about|what is|explain|give me|define|how to/g,"")
+    .replace(/please|bro|bhai/g,"")
+    .trim();
+
+  return text
+    .split(" ")
+    .slice(0,3)
+    .map(w => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
+      /* ============ DOM refs ============ */
+      const chat = document.getElementById('chatContainer');
+      const input = document.getElementById('userInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const micBtn = document.getElementById('micBtn');
+      const attachBtn = document.getElementById('attachBtn');
+      const plusMenu = document.getElementById('plusMenu');
+      const summarizeBtn = document.getElementById('summarizeBtn');
+      const hiddenFile = document.getElementById('hiddenFile');
+      const greetEl = document.getElementById('greetText');
+      const hero = document.getElementById('BotHeadHero');
+      const menuToggle = document.getElementById('menuToggle');
+      const sidebar = document.getElementById('sidebar');
+      const closeSidebar = document.getElementById('closeSidebar');
+      const backdrop = document.getElementById('backdrop');
+      const themeToggle = document.getElementById('themeToggle');
+      const voiceTile = document.getElementById('voiceTile');
+      const voiceOptions = document.getElementById('voiceOptions');
+      const memoryQuickText = document.getElementById('memoryQuickText');
+
+/* ================= MEMORY SIDEBAR ================= */
+
+const memoryTile = document.getElementById("memoryTile");
+const memoryPanel = document.getElementById("memoryPanel");
+const memClose = document.getElementById("memClose");
+const memList = document.getElementById("memList");
+const memInput = document.getElementById("memInput");
+const memAddBtn = document.getElementById("memAddBtn");
+
+/* open panel */
+memoryTile.addEventListener("click", () => {
+  memoryPanel.classList.add("active");
+  memRender();
+});
+
+/* close panel */
+memClose.addEventListener("click", () => {
+  memoryPanel.classList.remove("active");
+});
+
+document.addEventListener("click",(e)=>{
+
+if(
+memoryPanel.classList.contains("active") &&
+!memoryPanel.contains(e.target) &&
+!memoryTile.contains(e.target)
+){
+memoryPanel.classList.remove("active")
+}
+
+})
+
+/* render memory list */
+async function memRender(){
+
+  const memories = await memLoad();
+
+  memList.innerHTML = "";
+
+  if(memories.length === 0){
+    memList.innerHTML = "<div style='opacity:.6'>No memory saved yet.</div>";
+    return;
+  }
+
+  memories.forEach((text,index)=>{
+
+    const row = document.createElement("div");
+    row.className="mem-item";
+
+    const bullet = document.createElement("div");
+    bullet.className="mem-text";
+    bullet.textContent="• " + text;
+
+    const actions = document.createElement("div");
+    actions.className="mem-actions";
+
+    const editBtn = document.createElement("button");
+    editBtn.textContent="Edit";
+
+    const delBtn = document.createElement("button");
+    delBtn.textContent="Delete";
+
+    /* delete */
+  delBtn.onclick = async () => {
+
+  await fetch(API_BASE + "/memory/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ index })
+  })
+
+  memRender()
+
+  updateMemoryBadge()
+
+}
+    /* edit */
+  editBtn.onclick = async () => {
+
+  const newText = prompt("Edit memory:", text)
+
+  if(!newText) return
+
+  await fetch(API_BASE + "/memory/edit", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      index: index,
+      text: newText
+    })
+  })
+
+  memRender()
+  updateMemoryBadge()
+
+
+
+}
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+
+    row.appendChild(bullet);
+    row.appendChild(actions);
+
+    memList.appendChild(row);
+
+  });
+
+}
+
+/* add memory */
+memAddBtn.addEventListener("click", async ()=>{
+
+  const text = memInput.value.trim()
+
+  if(!text) return
+
+  await fetch(API_BASE + "/memory/add",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ text })
+  })
+
+  memInput.value=""
+
+  memRender()
+
+  updateMemoryBadge()
+
+})
+      /* panels */
+     
+      const langTile = document.getElementById('langTile');
+      const lenTile = document.getElementById('lenTile');
+      const langPanel = document.getElementById('langPanel');
+      langTile.addEventListener('click', () => {
+
+  langPanel.hidden = !langPanel.hidden;
+
+  // active glow
+  document.querySelectorAll('.tile').forEach(t=>t.classList.remove('active'));
+  langTile.classList.add('active');
+
+});
+      const lenPanel = document.getElementById('lenPanel');
+      const lenCurrent = document.getElementById('lenCurrent');
+      const lenSlider = document.getElementById('lenSlider');
+      const langCurrent = document.getElementById('langCurrent');
+      // ===== STEP 2: LOAD SAVED LANGUAGE =====
+
+      
+      const moodPanel = document.getElementById('moodPanel');
+
+const modeTile = document.getElementById('modeTile');
+const modeCurrent = document.getElementById('modeCurrent');
+      /* voice UI */
+      const voiceCurrentEl = document.getElementById('voiceCurrent');
+
+      /* templates */
+      const BotHeadMiniTpl = document.getElementById('BotHeadMiniTpl');
+
+      /* utility helpers */
+      function $(sel){ return document.querySelector(sel); }
+      function $all(sel){ return Array.from(document.querySelectorAll(sel)); }
+      function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+      function getTime(){ return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+      function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+      /* ============ Local storage defaults ============ */
+      if (!localStorage.getItem("px-lang"))  localStorage.setItem("px-lang","hinglish");
+      // ===== LOAD LANGUAGE AFTER DEFAULT SET =====
+const savedLang = localStorage.getItem("px-lang") || "hinglish";
+
+// text update
+langCurrent.textContent = savedLang === "en-in"
+  ? "Indian English"
+  : "Hinglish";
+
+// glow set
+document.querySelectorAll('.lang-opt').forEach(btn => {
+  if(btn.dataset.lang === savedLang){
+    btn.classList.add('active');
+  }
+});
+      if (!localStorage.getItem("px-lines")) localStorage.setItem("px-lines","1");
+      if (!localStorage.getItem("px-groq"))  localStorage.setItem("px-groq", JSON.stringify([]));
+      if (!localStorage.getItem("px-mem"))   localStorage.setItem("px-mem", JSON.stringify([]));
+      if (!localStorage.getItem("px-thread"))localStorage.setItem("px-thread", JSON.stringify([]));
+      if (!localStorage.getItem("px-voice")) localStorage.setItem("px-voice","alloy");
+      if (!localStorage.getItem("px-theme")) localStorage.setItem("px-theme", window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+
+      /* ============ Memory helpers ============ */
+     async function memLoad(){
+
+  try{
+
+    const res = await fetch(API_BASE + "/memory/list")
+
+    const data = await res.json()
+
+    return data
+
+  }catch(e){
+
+    console.error("memory load error",e)
+
+    return []
+
+  }
+
+}
+  async function updateMemoryBadge(){
+
+  const mem = await memLoad()
+
+  const txt = mem.length ? `ON (${mem.length})` : "OFF"
+
+  memoryQuickText.textContent = txt
+
+}
+      /* ============ Thread helpers ============ */
+      function threadLoad(){ try { return JSON.parse(localStorage.getItem('px-thread')||'[]'); } catch { return []; } }
+      function threadSave(t){ localStorage.setItem('px-thread', JSON.stringify(t)); }
+
+      /* ============ Mood / Bot head ============ */
+      let CURRENT_MOOD = localStorage.getItem('px-mood') || 'neutral';
+function applyMood(mood){
+
+CURRENT_MOOD = mood
+localStorage.setItem('px-mood', mood)
+
+hero.classList.remove('mood-neutral','mood-hardcore','mood-caution')
+hero.classList.add('mood-' + mood)
+
+document.querySelectorAll('.mood-opt').forEach(btn=>{
+btn.classList.toggle('active', btn.dataset.mood===mood)
+})
+
+if(modeCurrent){
+
+if(mood==="hardcore"){
+modeCurrent.textContent="Hardcore"
+addBotBubble("__SYSTEM__ 🔴 Hardcore mode enabled.",false,true)
+}
+
+else if(mood==="caution"){
+modeCurrent.textContent="Caution"
+addBotBubble("__SYSTEM__ 🟡 Caution mode enabled.",false,true)
+}
+
+else{
+modeCurrent.textContent="Neutral"
+addBotBubble("__SYSTEM__ 🟢 Neutral mode enabled.",false,true)
+}
+
+}
+
+}
+    
+      $all('.mood-opt').forEach(btn => btn.addEventListener('click', ()=> applyMood(btn.dataset.mood)));
+      setTimeout(()=>applyMood(CURRENT_MOOD),50);
+
+
+      /* ============ Hero state refresh ============ */
+      function refreshHero(){
+  const activity =
+    STATE.thinking ? 'thinking' :
+    STATE.speaking ? 'speaking' :
+    (STATE.typing && !STATE.mic) ? 'computing' :
+    STATE.mic ? 'listening' : '';
+
+  // 🔒 KEEP SELECTED MOOD ALWAYS
+  hero.className =
+    'bot bot-hero mood-' + CURRENT_MOOD +
+    (activity ? ' ' + activity : '');
+
+  // 👁️ RoboEyes control
+  if (typeof EyePhysics !== "undefined"){
+  EyePhysics.setMode({
+    idle: !STATE.typing && !STATE.mic && !STATE.thinking && !STATE.speaking,
+    thinking: STATE.thinking,
+    listening: STATE.mic,
+    speaking: STATE.speaking,
+    computing: STATE.typing && !STATE.mic,
+    mood: CURRENT_MOOD
+  });
+}
+      }
+    
+      function setSpeakingBrief(ms=900){
+        STATE.speaking = true; refreshHero();
+        setTimeout(()=>{ STATE.speaking=false; refreshHero(); }, ms);
+      }
+
+      /* ============ Chat helpers ============ */
+      let lastDay = null;
+      function maybeAddDay(){
+        const today = new Date().toDateString();
+        if (lastDay === today) return;
+        lastDay = today;
+        const d = document.createElement('div');
+        d.className = 'chat-day';
+        d.textContent = 'Today';
+        chat.appendChild(d);
+      }
+
+      function appendTimeFor(el, isUser=false){
+        const time = document.createElement('div');
+        time.className = 'msg-time' + (isUser ? ' user-time' : '');
+        time.textContent = getTime();
+        chat.appendChild(time);
+      }
+
+      function addUserBubble(text){
+        maybeAddDay();
+        const u = document.createElement('div');
+        u.className = 'chat-bubble user-bubble';
+        u.innerHTML = `<span class="text">${escapeHtml(text)}</span>`;
+        const last = chat.lastElementChild;
+        if (last && last.classList && last.classList.contains('user-bubble')) {
+          u.classList.add('grouped'); last.classList.add('grouped');
+        }
+        chat.appendChild(u);
+        appendTimeFor(u, true);
+        scrollToBottom();
+      }
+
+      function addBotBubble(text, speak=false, isSystem=false){
+        maybeAddDay();
+        const b = document.createElement('div');
+        b.className = 'chat-bubble bot-bubble' + (isSystem ? ' system' : '');
+
+// ===== Flowbite wrapper START =====
+const row = document.createElement('div');
+row.className = 'bot-row';
+
+/* avatar */
+// ===== Prototype-X Custom Avatar =====
+const avatar = document.createElement('div');
+avatar.className = 'px-avatar thinking';
+
+const x = document.createElement('div');
+x.className = 'px-x';
+
+avatar.appendChild(x);
+
+/* header (name + time) */
+const header = document.createElement('div');
+header.className = 'bot-header';
+header.innerHTML = `
+  <span class="bot-name">Prototype-X</span>
+`;
+/* bubble style */
+b.classList.add('flowbite');
+
+/* EXACT ORDER (Flowbite layout) */
+row.appendChild(avatar);
+
+const col = document.createElement('div');
+col.style.display = 'flex';
+col.style.flexDirection = 'column';
+col.style.alignItems = 'flex-start';
+col.style.marginLeft = '2px';
+
+col.appendChild(header);
+col.appendChild(b);
+
+row.appendChild(col);
+// ===== Flowbite wrapper END =====
+        b.innerHTML = `
+  <span class="text"><strong></strong></span>
+
+  <!-- 👇 TIME YAHAN ADD KARO -->
+  <div class="bubble-time">${getTime()}</div>
+
+  <div class="bot-actions">
+    <button class="bot-action-btn" data-action="copy" title="Copy">📋</button>
+    <button class="bot-action-btn" data-action="speak" title="Speak">🔊</button>
+    <button class="bot-action-btn" data-action="regen" title="Regenerate">♻️</button>
+    <button class="bot-action-btn" data-action="up" title="Good answer">👍</button>
+    <button class="bot-action-btn" data-action="down" title="Bad answer">👎</button>
+  </div>
+`;
+        const strongEl = b.querySelector('.text strong');
+        strongEl.textContent = '';
+
+        // Typewriter effect (can be skipped by clicking)
+        let typingActive = true;
+        const fullText = (text || '').replace('__SYSTEM__','').trim();
+        let i = 0;
+        const speed = 18;
+
+        const typer = setInterval(() => {
+          if (!typingActive) {
+            clearInterval(typer);
+            strongEl.textContent = fullText;
+const st = b.querySelector('.bot-status');
+if (st) st.remove();
+avatar.classList.remove('thinking')
+
+if (speak) {
+  avatar.classList.add('speaking')
+  setTimeout(()=>avatar.classList.remove('speaking'),1200)
+} else {
+  avatar.classList.add('idle')
+}       // appendTimeFor(b, false);
+            if (speak) speakText(fullText).catch(()=>{});
+            scrollToBottom();
+            return;
+          }
+          strongEl.textContent += fullText.charAt(i) || '';
+          i++;
+          if (i >= fullText.length) {
+            typingActive = false;
+            clearInterval(typer);
+            const st = b.querySelector('.bot-status'); if (st) { st.remove(); 
+//appendTimeFor(b, false); 
+// ===== AUTO SCORE (DEFAULT 👍) =====
+try {
+  const feedback = {
+    type: "auto-like",
+    score: 1,
+    text: fullText,
+    time: new Date().toISOString()
+  };
+
+  const store = JSON.parse(localStorage.getItem("px-feedback") || "[]");
+  store.push(feedback);
+  localStorage.setItem("px-feedback", JSON.stringify(store));
+} catch (e) {
+  console.warn("Auto-score error", e);
+}
+  }
+            if (speak) speakText(fullText).catch(()=>{});
+          }
+          scrollToBottom();
+        }, speed);
+
+        // grouping with previous bot bubble
+        chat.appendChild(row);
+chat.scrollTop = chat.scrollHeight;
+      const prevRow = [...chat.children]
+  .slice(0, -1)
+  .reverse()
+  .find(el => el.querySelector && el.querySelector('.bot-bubble'));
+
+if (prevRow) {
+  const prevBubble = prevRow.querySelector('.bot-bubble');
+  b.classList.add('grouped');
+  prevBubble.classList.add('grouped');
+}
+
+        b.addEventListener('click', () => { if (!typingActive) return; typingActive = false; });
+
+        scrollToBottom();
+      }
+
+      function escapeHtml(str){
+        return (str||'').replace(/[&<>"'`]/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'})[m]; });
+      }
+
+ function scrollToBottom(){
+  requestAnimationFrame(() => {
+    chat.scrollTo({
+      top: chat.scrollHeight,
+      behavior: "smooth"
+    });
+  });
+}
+
+      /* ============ Storage / compose prompt ============ */
+      function keep(arr, n){ return arr.slice(Math.max(0, arr.length - n)); }
+      function isGreeting(s){ return /^\s*(hi|hello|hey|yo|hola|namaste|sup)\b/i.test((s||'').trim()); }
+      function extractYear(s){
+        if (!s) return null;
+        const m1 = s.match(/\b(?:in|as of|around)\s+(19\d{2}|20\d{2}|2100)\b/i);
+        if (m1) return m1[1];
+        const m2 = s.match(/\b(19\d{2}|20\d{2}|2100)\b/);
+        return m2 ? m2[1] : null;
+      }
+
+      async function composePrompt(userText){
+
+  const lang = localStorage.getItem('px-lang') || 'hinglish'
+
+  const sliderValue = parseInt(localStorage.getItem('px-lines') || '1',10)
+
+  let lengthInstruction = ""
+
+  if(sliderValue > 1){
+    lengthInstruction = `Answer in maximum ${sliderValue} lines.`
+  }
+
+  const year = extractYear(userText)
+
+  const memories = await memLoad()
+
+  const thread = keep(threadLoad(), 6)
+
+  const threadText = thread.map(t => `${t.role === 'user' ? 'U' : 'A'}: ${t.text}`).join('\n')
+
+  const memText = memories.length ? `User memory notes: ${memories.join('; ')}` : 'User memory notes: (none)'
+
+  const timeHint = year ? `If the question implies a specific year, answer as it was in ${year}.` : 'If the question implies a past time, answer for that time.'
+
+  const instruction = [
+    `Language: ${lang}.`,
+    lengthInstruction,
+    `Be helpful and precise.`,
+    timeHint
+  ].join(' ')
+
+  return [
+    `[CONTEXT]\n${threadText || '(start)'}\n`,
+    `[MEMORY]\n${memText}\n`,
+    `[INSTRUCTION]\n${instruction}\n`,
+    `[QUESTION]\n${userText}`
+  ].join('\n')
+
+}
+      /* ============ Backend call ============ */
+      async function askBackend(finalPrompt, lang, lines){
+        try {
+          const res = await fetch(`${API_BASE}/ask`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+  prompt: finalPrompt,
+  mode: CURRENT_MOOD,
+  length: lines,
+  language: localStorage.getItem("px-lang") || "hinglish"
+})
+          });
+          if (!res.ok) {
+            const text = await res.text();
+            throw new Error(`Backend error ${res.status}: ${text}`);
+          }
+          const data = await res.json();
+          return data.answer || "No reply from backend.";
+        } catch (err) {
+          console.error("askBackend:", err);
+          return "__SYSTEM__ Backend not running or crashed.";
+        }
+      }
+
+      /* ============ Send flow ============ */
+     async function handleSendText(rawText, isRegen=false){
+       const text = (rawText||'').trim();
+
+// ================= SHOW USER BUBBLE =================
+if(!isRegen){
+  addUserBubble(text);   
+}
+
+// ================= SAVE USER MESSAGE =================
+if(!isRegen){
+  addMessage("user", text);
+}
+
+// ================= TITLE GENERATION =================
+const currentChat = getCurrentChat();
+
+if(currentChat && currentChat.title === "New Chat" && isValidTopic(text)){
+
+  currentChat.title = generateSmartTitle(text);
+
+  const chats = loadChats();
+  const index = chats.findIndex(c => c.id === currentChat.id);
+chats[index] = currentChat;
+  saveChats(chats);
+  renderChatList();
+}
+     
+        // update state
+        STATE.typing = false; refreshHero();
+
+        // show thinking placeholder
+        const thinking = document.createElement('div');
+        thinking.className = 'chat-bubble bot-bubble';
+        thinking.innerHTML = '<span class="bot-emoji">🤖</span><span class="text"><strong>Thinking…</strong></span>';
+        chat.appendChild(thinking);
+        scrollToBottom();
+
+       const lang = localStorage.getItem('px-lang') || 'hinglish'
+
+const sliderValue = parseInt(localStorage.getItem('px-lines') || '1',10)
+
+let lines = null
+
+// slider = default mode
+if(sliderValue === 1){
+  lines = null
+}else{
+  lines = clamp(sliderValue,1,50)
+}
+        const finalPrompt =  await composePrompt(text);
+        const answer = await askBackend(finalPrompt, lang, lines);
+
+        // AUTO MEMORY SAVE (SMART)
+if(text.length > 5){
+  fetch(API_BASE + "/memory/add", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text })
+  }).catch(()=>{});
+}
+  
+
+        // replace placeholder with answer
+        thinking.remove();
+        addBotBubble(answer, /* speak */ true, /* isSystem */ answer.startsWith('__SYSTEM__'));
+        addMessage("assistant", answer);
+        // store to short thread
+       const thr = threadLoad();
+
+if(!isRegen){
+  thr.push({ role:'user', text });
+}
+
+thr.push({ role:'assistant', text: answer });
+
+threadSave(keep(thr, 20));
+      }
+
+      /* ============ Input / Send handlers ============ */
+      sendBtn.addEventListener('click', function(){
+        const msg = input.value.trim();
+        if (!msg) return;
+        input.value = '';
+        handleSendText(msg).catch(()=>{});
+      });
+      input.addEventListener('keydown', function(e){
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendBtn.click();
+        }
+      });
+      input.addEventListener('input', function(){
+        const hasText = input.value.trim().length > 0;
+        STATE.typing = hasText; refreshHero();
+      });
+
+      /* ============ Plus menu / attachments ============ */
+      attachBtn.addEventListener('click', function(e){
+        e.stopPropagation();
+        plusMenu.classList.toggle('show');
+        plusMenu.setAttribute('aria-hidden', plusMenu.classList.contains('show') ? 'false' : 'true');
+      });
+      document.addEventListener('click', function(e){
+        if (!plusMenu.contains(e.target) && e.target !== attachBtn) {
+          plusMenu.classList.remove('show'); plusMenu.setAttribute('aria-hidden','true');
+        }
+
+      });
+      // ===== HISTORY CLOSE ON OUTSIDE CLICK =====
+document.addEventListener("click", (e)=>{
+
+  if(
+    historyContainer.style.display === "flex" &&
+    !historyContainer.contains(e.target) &&
+    !historyTile.contains(e.target)
+  ){
+    historyContainer.style.display = "none";
+  }
+
+});
+
+      document.addEventListener('keydown', function(e){
+        if (e.key === 'Escape'){ plusMenu.classList.remove('show'); plusMenu.setAttribute('aria-hidden','true'); }
+      });
+      document.getElementById('uploadBtn')?.addEventListener('click', function(){
+        hiddenFile.click();
+        plusMenu.classList.remove('show'); plusMenu.setAttribute('aria-hidden','true');
+      });
+      summarizeBtn?.addEventListener('click', function(){
+        const msg = input.value.trim() || 'Paste some text and try again.';
+        input.value = '';
+        handleSendText('Summarize: ' + msg).catch(()=>{});
+      });
+
+      /* ============ Sidebar interactions ============ */
+      menuToggle.addEventListener('click', function(){ sidebar.classList.add('active'); backdrop.classList.add('show'); sidebar.setAttribute('aria-hidden','false'); backdrop.setAttribute('aria-hidden','false'); });
+      closeSidebar.addEventListener('click', function(){ sidebar.classList.remove('active'); backdrop.classList.remove('show'); sidebar.setAttribute('aria-hidden','true'); backdrop.setAttribute('aria-hidden','true'); });
+      backdrop.addEventListener('click', function(){ sidebar.classList.remove('active'); backdrop.classList.remove('show'); sidebar.setAttribute('aria-hidden','true'); backdrop.setAttribute('aria-hidden','true'); });
+      // ================= HISTORY BUTTON =================
+
+const historyTile = document.getElementById("historyTile");
+const historyContainer = document.getElementById("historyContainer");
+historyTile.addEventListener("click", () => {
+
+  const isOpen = historyContainer.style.display === "flex";
+
+  // 🔴 already open → close
+  if(isOpen){
+    historyContainer.style.display = "none";
+    return;
+  }
+
+  // 🟢 open
+  document.querySelectorAll('.tile').forEach(t=>t.classList.remove('active'));
+  historyTile.classList.add('active');
+
+  renderChatList();
+
+  historyContainer.style.display = "flex";
+
+  // animation
+  historyContainer.style.opacity = "0";
+  historyContainer.style.transform = "translateY(10px)";
+
+  setTimeout(() => {
+    historyContainer.style.opacity = "1";
+    historyContainer.style.transform = "translateY(0)";
+  }, 10);
+
+});
+
+      document.getElementById('tiles').addEventListener('mousemove', function(e){
+        const t = e.target.closest('.tile'); if (!t) return;
+        const r = t.getBoundingClientRect();
+        t.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+        t.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+      });
+// ================= NEW CHAT BUTTON =================
+document.querySelectorAll('.tile')[0].addEventListener('click', () => {
+  // ================= HISTORY BUTTON =================
+
+
+  const newChat = createNewChat();
+
+  // clear chat UI
+  chat.innerHTML = "";
+
+  // reset thread
+  localStorage.setItem("px-thread", JSON.stringify([]));
+
+  // default greeting
+  addBotBubble("Hello! I’m Prototype-X — ask me anything.");
+
+  // update sidebar list
+  renderChatList();
+  document.getElementById("historyContainer").style.display = "none";
+
+});
+      /* groq keys save */
+
+      /* language */
+    $all('.lang-opt').forEach(btn => 
+  btn.addEventListener('click', function(){
+
+    const v = btn.dataset.lang;
+
+    // save
+    localStorage.setItem('px-lang', v);
+
+    // update text
+    langCurrent.textContent = v === 'en-in'
+      ? 'Indian English'
+      : 'Hinglish';
+
+    // remove old glow
+    document.querySelectorAll('.lang-opt')
+      .forEach(b => b.classList.remove('active'));
+
+    // add new glow
+    btn.classList.add('active');
+
+    // close panel
+    langPanel.hidden = true;
+
+}));
+      /* answer length slider */
+     if (lenSlider) {
+
+  lenSlider.value = localStorage.getItem('px-lines') || '1';
+
+  if(lenCurrent){
+    if(lenSlider.value == 1){
+      lenCurrent.textContent = "Default";
+    }else{ lenCurrent.textContent = lenSlider.value + " lines";
+    }
+  }
+
+  lenSlider.addEventListener('input', function(){
+
+    localStorage.setItem('px-lines', String(lenSlider.value));
+
+    if(lenSlider.value == 1){
+      lenCurrent.textContent = "Default";
+    }else{
+      lenCurrent.textContent = lenSlider.value + " lines";
+    }
+
+  });
+
+}
+        
+      /* memory panel toggle */
+      function toggle(panel){ if (panel) panel.hidden = !panel.hidden; }
+
+modeTile?.addEventListener('click', function () {
+  if (!moodPanel) return;
+  moodPanel.hidden = !moodPanel.hidden;
+});
+
+      lenTile?.addEventListener('click', ()=> toggle(lenPanel));
+      
+      
+
+      /* slash command: /remember NOTE */
+   async function trySlashRemember(s){
+
+  const match =
+    s.match(/^\/remember\s+(.+)/i) ||
+    s.match(/^\\r\s+(.+)/i) ||
+    s.match(/^\\R\s+(.+)/i) ||
+    s.match(/^-r\s+(.+)/i)
+
+  if(!match) return false
+
+  const note = match[1].trim()
+
+  if(!note) return false
+
+  await fetch(API_BASE + "/memory/add",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ text: note })
+  })
+
+  updateMemoryBadge()
+
+  addBotBubble("✅ Memory saved.")
+
+  return true
+}
+
+      /* ============ Voice / TTS ============ */
+      let TTS_VOICE = localStorage.getItem('px-voice') || 'alloy';
+      if(!TTS_VOICE) TTS_VOICE = "alloy";
+      let TTS_MODEL = "tts-1";
+      function applyVoiceUI(v){
+        TTS_VOICE = v; localStorage.setItem('px-voice', v);
+        if (voiceCurrentEl) voiceCurrentEl.textContent = v.charAt(0).toUpperCase() + v.slice(1);
+        $all('.voice-opt').forEach(b => b.classList.toggle('active', b.dataset.voice === v));
+      }
+      (function initVoice(){ const saved = localStorage.getItem('px-voice') || 'alloy'; applyVoiceUI(saved); })();
+
+      if (voiceTile && voiceOptions){
+        voiceTile.addEventListener('click', function(){ voiceOptions.hidden = !voiceOptions.hidden; });
+        const twisterBtn = document.querySelector('[data-open="twister"]');
+        if (twisterBtn) twisterBtn.addEventListener('click', ()=> moodPanel.hidden = !moodPanel.hidden);
+        $all('.voice-opt').forEach(btn => { btn.addEventListener('click', function(e){ e.stopPropagation(); if (btn.dataset.voice) applyVoiceUI(btn.dataset.voice); }); });
+      }
+
+      function chunkForFrontend(s, maxLenFirst=280, maxLenNext=900){
+        s = (s||"").replace(/\r/g,"").trim();
+        if (!s) return [];
+        const chunks = [];
+        const take = (src, limit) => {
+          if (src.length <= limit) return [src, ""];
+          let i = src.lastIndexOf('.', limit);
+          if (i < limit * 0.5) i = src.lastIndexOf(' ', limit);
+          if (i <= 0) i = limit;
+          return [src.slice(0, i + 1).trim(), src.slice(i + 1).trim()];
+        };
+        let [first, rest] = take(s, maxLenFirst);
+        chunks.push(first);
+        while (rest.length){
+          let part; [part, rest] = take(rest, maxLenNext);
+          chunks.push(part);
+        }
+        return chunks;
+      }
+
+      async function speakText(text){
+
+  if (!text) return
+
+  STATE.speaking = true
+  refreshHero()
+
+  try{
+          const parts = chunkForFrontend(text);
+          if (!parts.length) return;
+          const player = document.getElementById('ttsPlayer');
+          const queue = [];
+          let playing = false;
+          let stopped = false;
+          function playNext(){
+            if (stopped) return;
+            const next = queue.shift();
+            if (!next) { playing = false; return; }
+            playing = true;
+            player.src = next;
+            player.play().catch(e => console.log("Audio blocked", e));
+          }
+ player.onended = () => {
+
+  try{
+    URL.revokeObjectURL(player.src)
+  }catch(e){}
+
+  if(queue.length){
+    playNext()
+  }else{
+    STATE.speaking = false
+    refreshHero()
+  }
+}
+
+player.onerror = () => {
+  STATE.speaking = false
+  refreshHero()
+}
+          async function fetchChunk(i){
+            const res = await fetch(TTS_BACKEND_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ text: parts[i], voice: TTS_VOICE })
+            });
+            if (!res.ok) {
+              const t = await res.text();
+              console.error("TTS backend error:", t);
+              throw new Error(`TTS backend ${res.status}`);
+            }
+            const blob = await res.blob();
+            return URL.createObjectURL(blob);
+          }
+          // fetch first chunk immediately
+          const firstUrl = await fetchChunk(0);
+          queue.push(firstUrl);
+          if (!playing) playNext();
+          const concurrency = 3;
+          let index = 1;
+          async function worker(){
+            while (index < parts.length){
+              const i = index++;
+              try { const url = await fetchChunk(i); queue.push(url); if (!playing) playNext(); } catch(e){ console.error(e); }
+            }
+          }
+          const workers = Array(Math.min(concurrency, Math.max(1, parts.length-1))).fill(0).map(()=>worker());
+          await Promise.all(workers);
+        }catch(e){ console.error('speakText err', e); }
+        finally{
+  // do nothing
+}
+      }
+
+      /* ============ Bot actions (copy, speak, regen, feedback) ============ */
+      chat.addEventListener('click', function(e){
+        const btn = e.target.closest('.bot-action-btn');
+        if (!btn) return;
+        const bubble = btn.closest('.bot-bubble');
+        if (!bubble) return;
+        const textEl = bubble.querySelector('.text strong');
+        const text = textEl ? textEl.textContent : '';
+        const action = btn.dataset.action;
+        if (action === 'copy') {
+          if (!text) return;
+          navigator.clipboard.writeText(text).then(()=>{ btn.textContent = '✅'; setTimeout(()=> btn.textContent = '📋', 800); });
+        } else if (action === 'speak') {
+          if (!text) return; speakText(text).catch(()=>{});
+        } else if (action === 'regen') {
+          const thread = threadLoad();
+          const lastUser = [...thread].reverse().find(m => m.role === 'user');
+          if (!lastUser) return;
+          handleSendText(lastUser.text, true).catch(()=>{});
+        } else if (action === 'up' || action === 'down') {
+          const feedback = { type: action === 'up' ? 'like' : 'dislike', text, time: new Date().toISOString() };
+          const store = JSON.parse(localStorage.getItem('px-feedback') || '[]');
+          store.push(feedback); localStorage.setItem('px-feedback', JSON.stringify(store));
+          btn.textContent = action === 'up' ? '✅' : '❌';
+          setTimeout(()=> { btn.textContent = action === 'up' ? '👍' : '👎'; }, 800);
+        }
+      });
+
+      /* ============ Hover "near" glow ============ */
+      function allBubbles(){ return Array.from(document.querySelectorAll('.chat-bubble')); }
+      let raf = null;
+      document.addEventListener('mousemove', function(e){
+        if (raf) return;
+        raf = requestAnimationFrame(function(){
+          const {clientX:x, clientY:y} = e;
+          allBubbles().forEach(b => {
+            const r = b.getBoundingClientRect();
+            const cx = Math.max(r.left, Math.min(x, r.right));
+            const cy = Math.max(r.top, Math.min(y, r.bottom));
+            const dist = Math.hypot(x-cx, y-cy);
+            if (dist < 150) b.classList.add('near'); else b.classList.remove('near');
+          });
+          raf = null;
+        });
+      });
+
+      /* ============ Mic toggle + SpeechRecognition ============ */
+      micBtn.addEventListener('click', function(){
+        const willActivate = !micBtn.classList.contains('active');
+        micBtn.classList.toggle('active', willActivate);
+        STATE.mic = willActivate;
+        STATE.typing = willActivate ? false : STATE.typing;
+        refreshHero();
+        document.dispatchEvent(new Event(willActivate ? 'px-mic-start' : 'px-mic-stop'));
+      });
+
+      (function setupSpeechRecognition(){
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) return console.warn("SpeechRecognition not supported.");
+        const LANGS = ["en-IN","en-US"];
+        let langIdx = 0;
+        const recognition = new SpeechRecognition();
+        recognition.continuous = true;
+        recognition.interimResults = true;
+        recognition.lang = LANGS[langIdx];
+        let listening = false;
+        let finalText = "";
+
+        function startRec(){
+          if (listening) return;
+          try {
+            recognition.lang = LANGS[langIdx];
+            recognition.start();
+            listening = true;
+            STATE.mic = true; STATE.typing = true; refreshHero();
+            if (input) input.placeholder = "Boliyé… (Hinglish: en-IN)";
+          } catch(e){ console.error('startRec error', e); }
+        }
+        function stopRec(){
+          if (!listening) return;
+          try { recognition.stop(); } catch(e){ console.error('stopRec err', e); }
+          listening = false;
+          STATE.mic = false; refreshHero();
+          if (input) input.placeholder = "Ask me anything...";
+        }
+
+        // mutation observer to start/stop recognition when mic button toggles
+        const micMutObserver = new MutationObserver(() => {
+          if (micBtn.classList.contains('active')) startRec();
+          else stopRec();
+        });
+        micMutObserver.observe(micBtn, { attributes:true, attributeFilter:['class'] });
+
+        recognition.onresult = function(evt){
+          let interim = "";
+          for (let i = evt.resultIndex; i < evt.results.length; i++){
+            const t = evt.results[i][0].transcript;
+            if (evt.results[i].isFinal) finalText += t + " ";
+            else interim += t;
+          }
+          // convert to latin-only approximation
+          const latinOnly = (finalText + interim).replace(/[^\x00-\x7E]+/g, " ").replace(/\s+/g," ").trim();
+          if (input) { input.value = latinOnly; try { input.selectionStart = input.selectionEnd = input.value.length; } catch(e){} }
+        };
+
+        recognition.onend = function(){
+          if (micBtn.classList.contains('active')) {
+            // try to restart quietly
+            setTimeout(()=>{ try { recognition.start(); } catch(e){} }, 150);
+          } else {
+            listening = false;
+          }
+        };
+
+        recognition.onerror = function(e){
+          console.warn('recognition.onerror', e);
+          if (["no-speech","audio-capture","not-allowed","service-not-allowed"].includes(e.error)) {
+            stopRec(); return;
+          }
+          langIdx = (langIdx + 1) % LANGS.length;
+          if (micBtn.classList.contains('active')) {
+            try { recognition.stop(); } catch(e) {}
+            setTimeout(startRec, 200);
+          }
+        };
+
+        // stop recognition when send clicked
+        sendBtn.addEventListener('click', stopRec);
+      })();
+
+ 
+
+      /* ============ Smart greeting ============ */
+      const timeGreets = {
+        morning: ["Good morning! Ready to create?", "Morning! Let’s make something awesome.", "Top of the morning — what’s the plan?"],
+        afternoon: ["Good afternoon! What can I do for you?", "Hey, afternoon mode on — what’s next?", "Afternoon! Need a quick helper?"],
+        evening: ["Good evening! How may I assist?", "Evening! Shall we wrap things up?", "Evening! What are we building?"],
+        night: ["Burning the midnight oil? I’m with you.", "Late night grind — I’ve got your back.", "Night shift online. What’s up?"]
+      };
+      function getBucket(){
+        const h = new Date().getHours();
+        if(h >= 5 && h < 12) return 'morning';
+        if(h >= 12 && h < 17) return 'afternoon';
+        if(h >= 17 && h < 22) return 'evening';
+        return 'night';
+      }
+      function refreshGreeting(){ const b = getBucket(); if (greetEl) greetEl.textContent = pick(timeGreets[b]); }
+      refreshGreeting();
+      setInterval(refreshGreeting, 20000);
+
+      /* ============ Theme toggle ============ */
+      const root = document.documentElement;
+      function applyTheme(t){
+        if (t === 'light'){ root.setAttribute('data-theme','light'); themeToggle.textContent = '☀'; }
+        else { root.setAttribute('data-theme','dark'); themeToggle.textContent = '☾'; }
+      }
+      (function initTheme(){
+        const saved = localStorage.getItem('px-theme');
+        if (saved) applyTheme(saved);
+        else applyTheme(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      })();
+      themeToggle.addEventListener('click', function(){
+        themeToggle.classList.add('spin');
+        const now = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        applyTheme(now); localStorage.setItem('px-theme', now);
+        setTimeout(()=> themeToggle.classList.remove('spin'), 520);
+      });
+
+      /* ============ Initialize UI values ============ */
+      updateMemoryBadge();
+     if (lenSlider && lenCurrent) {
+
+  if(lenSlider.value == 1){
+    lenCurrent.textContent = "Default";
+  } else {
+    lenCurrent.textContent = lenSlider.value + " lines";
+  }
+
+}
+      if (langCurrent) langCurrent.textContent = localStorage.getItem('px-lang') === 'en-in' ? 'Indian English' : 'Hinglish';
+      if (voiceCurrentEl) voiceCurrentEl.textContent = (localStorage.getItem('px-voice') || 'alloy').charAt(0).toUpperCase() + (localStorage.getItem('px-voice') || 'alloy').slice(1);
+
+      /* done */
+      console.info('Prototype-X UI initialized');
+
+      // ================= INIT CHAT =================
+
+if(!localStorage.getItem("px-current-chat")){
+  createNewChat();
+}
+
+      // ================= MODE KEYBOARD SHORTCUTS =================
+document.addEventListener("keydown", function(e){
+
+if(e.altKey && e.key.toLowerCase()==="h"){
+applyMood("hardcore")
+}
+
+if(e.altKey && e.key.toLowerCase()==="c"){
+applyMood("caution")
+}
+
+if(e.altKey && e.key.toLowerCase()==="n"){
+applyMood("neutral")
+}
+
+})
+/* ============ RoboEyes Physics (Integrated) ============ */
+const EyePhysics = (() => {
+
+  const hero = document.getElementById('BotHeadHero');
+  if(!hero){
+    console.warn("Hero not found");
+    return {
+      start(){},
+      stop(){},
+      setMode(){}
+    };
+  }
+
+  const eyes = hero.querySelector('.eyes');
+  const leftEye = hero.querySelector('.eye-left');
+  const rightEye = hero.querySelector('.eye-right');
+  let vx = 0, vy = 0;
+  let x = 0, y = 0;
+  let tx = 0, ty = 0;
+
+  let active = true;
+  let raf = null;
+
+  let blinkTimer = null;
+  let blinking = false;
+
+  let MODE = 'idle';
+  let MOOD = 'neutral';
+
+  const cfgByMood = {
+    neutral: { speed: 0.08, damp: 0.85, range: 6 },
+    hardcore:{ speed: 0.14, damp: 0.75, range: 8 },
+    caution: { speed: 0.05, damp: 0.9,  range: 4 }
+  };
+
+  function scheduleBlink(){
+    clearTimeout(blinkTimer);
+    const base =
+      MODE === 'thinking' ? 4200 :
+      MODE === 'listening' ? 8000 :
+      MODE === 'speaking' ? 5000 : 3200;
+
+    blinkTimer = setTimeout(() => {
+      doBlink();
+      scheduleBlink();
+    }, base + Math.random()*2000);
+  }
+
+  function doBlink(){
+    if (blinking || MODE === 'computing') return;
+    blinking = true;
+    leftEye.style.transform = rightEye.style.transform = 'scaleY(0.08)';
+    setTimeout(() => {
+      leftEye.style.transform = rightEye.style.transform = 'scaleY(1)';
+      blinking = false;
+    }, 120);
+  }
+
+  function step(){
+    if (!active) return;
+
+    const c = cfgByMood[MOOD] || cfgByMood.neutral;
+    vx += (tx - x) * c.speed;
+    vy += (ty - y) * c.speed;
+    vx *= c.damp;
+    vy *= c.damp;
+    x += vx;
+    y += vy;
+
+    const r = c.range;
+    x = Math.max(-r, Math.min(r, x));
+    y = Math.max(-r, Math.min(r, y));
+
+    eyes.style.transform = `translate(${x}px, ${y}px)`;
+    raf = requestAnimationFrame(step);
+  }
+
+  function setTarget(nx, ny){
+    tx = nx; ty = ny;
+  }
+
+  function setMode({ idle, thinking, listening, speaking, computing, mood }){
+    MOOD = mood || MOOD;
+
+    if (computing){
+      MODE = 'computing';
+      setTarget(0,0);
+      clearTimeout(blinkTimer);
+      return;
+    }
+
+    if (thinking){
+      MODE = 'thinking';
+      setTarget(Math.sin(Date.now()/600)*4, 0);
+    } else if (listening){
+      MODE = 'listening';
+      setTarget(0, 1);
+    } else if (speaking){
+      MODE = 'speaking';
+      setTarget(0, Math.sin(Date.now()/300)*1.2);
+    } else if (idle){
+      MODE = 'idle';
+      setTarget(
+        (Math.random()*2-1)*3,
+        (Math.random()*2-1)*2
+      );
+    }
+
+    scheduleBlink();
+  }
+
+  function start(){
+    if (raf) return;
+    active = true;
+    scheduleBlink();
+    step();
+  }
+
+  function stop(){
+    active = false;
+    cancelAnimationFrame(raf);
+    raf = null;
+    clearTimeout(blinkTimer);
+    eyes.style.transform = 'translate(0,0)';
+  }
+
+  document.addEventListener('mousemove', e => {
+    if (MODE !== 'idle') return;
+    const r = hero.getBoundingClientRect();
+    const dx = (e.clientX - (r.left + r.width/2)) / r.width;
+    const dy = (e.clientY - (r.top + r.height/2)) / r.height;
+    setTarget(dx*6, dy*4);
+  }, { passive:true });
+
+  return { start, stop, setMode };
+})();
+// ✅ START ROBO EYES AFTER DEFINITION
+EyePhysics.start();
+setTimeout(refreshHero,50);
+    }); // DOMContentLoaded
+  </script>
+</body>
+</html>
